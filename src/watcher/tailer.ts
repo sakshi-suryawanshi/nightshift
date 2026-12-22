@@ -25,7 +25,7 @@ const HEAD_BYTES = 64;
 const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
 
 function hash(buffer: Buffer): string {
-  return createHash("sha1").update(buffer).digest("hex");
+  return createHash("sha256").update(buffer).digest("hex");
 }
 
 async function readRange(path: string, position: number, length: number): Promise<Buffer> {

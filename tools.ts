@@ -64,7 +64,7 @@ export async function searchDocs(root: string, query: string): Promise<DocHit[]>
   const needle = query.toLowerCase();
   const docsDir = join(root, "docs");
   const names = await readdir(docsDir).catch(() => [] as string[]);
-  const files = ["README.md", ...names.filter((name) => name.endsWith(".md")).sort().map((name) => `docs/${name}`)];
+  const files = ["README.md", ...names.filter((name) => name.endsWith(".md")).sort((a, b) => a.localeCompare(b)).map((name) => `docs/${name}`)];
   const hits: DocHit[] = [];
   for (const file of files) {
     const content = await readFile(join(root, file), "utf8").catch(() => "");
