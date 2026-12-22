@@ -1,17 +1,23 @@
 {
   "protocol": "omega-project-capabilities/v0",
   "metadata": {
-    "source": "omega init",
+    "source": "nightshift",
     "agentId": "nightshift",
-    "note": "Generated declarations for the capabilities this spec references. The tools are STUBS: they return a receipt marked stubbed/replaceBeforeProduction, never real work. Implement them in tools.ts (the SDK path, `pnpm start`) and delete the matching entry here before release."
+    "note": "Declarations for the capabilities omega.agent.json references. The implementations live in tools.ts and skills.ts."
   },
   "tools": [
     {
       "name": "approval_request",
-      "description": "Create a reviewable approval request before external action.",
+      "description": "Queue a reviewable approval request for a person before any external action. It only records the request.",
       "inputSchema": {
         "type": "object",
-        "additionalProperties": true
+        "properties": {
+          "action": { "type": "string" },
+          "subject": { "type": "string" },
+          "evidence": { "type": "string" }
+        },
+        "required": ["action", "subject"],
+        "additionalProperties": false
       },
       "annotations": {
         "title": "Approval Request",
@@ -19,33 +25,19 @@
         "destructive": false,
         "idempotent": true,
         "risk": "high",
-        "approval": {
-          "mode": "always",
-          "reason": "Generated approval or handoff tool stub must be reviewed before external action."
-        },
-        "evidence": {
-          "required": true,
-          "kinds": [
-            "argument_keys",
-            "content_preview"
-          ],
-          "maxPreviewChars": 1200
-        },
-        "provenance": {
-          "kind": "local",
-          "source": "omega init"
-        }
-      },
-      "result": {
-        "scaffoldStatus": "approval_required"
+        "approval": { "mode": "always", "reason": "External actions such as opening a pull request wait for a person." },
+        "evidence": { "required": true, "kinds": ["argument_keys", "content_preview"], "maxPreviewChars": 1200 },
+        "provenance": { "kind": "local", "source": "nightshift" }
       }
     },
     {
       "name": "search_docs",
-      "description": "Search reviewed documentation.",
+      "description": "Search the repository README and docs/ for a phrase. Returns file, line and text.",
       "inputSchema": {
         "type": "object",
-        "additionalProperties": true
+        "properties": { "query": { "type": "string" } },
+        "required": ["query"],
+        "additionalProperties": false
       },
       "annotations": {
         "title": "Search Docs",
@@ -53,72 +45,39 @@
         "destructive": false,
         "idempotent": true,
         "risk": "low",
-        "approval": {
-          "mode": "never",
-          "reason": "Generated read-only scaffold tool."
-        },
-        "evidence": {
-          "required": true,
-          "kinds": [
-            "argument_keys",
-            "content_preview"
-          ],
-          "maxPreviewChars": 1200
-        },
-        "provenance": {
-          "kind": "local",
-          "source": "omega init"
-        }
-      },
-      "result": {
-        "scaffoldStatus": "stubbed"
+        "approval": { "mode": "never", "reason": "Read-only search of local documentation." },
+        "evidence": { "required": true, "kinds": ["argument_keys", "content_preview"], "maxPreviewChars": 1200 },
+        "provenance": { "kind": "local", "source": "nightshift" }
       }
     },
     {
       "name": "create_ticket",
-      "description": "Draft or create a support ticket after approval policy is satisfied.",
+      "description": "Draft an incident ticket as a markdown file under runs/tickets for a person to file.",
       "inputSchema": {
         "type": "object",
-        "additionalProperties": true
+        "properties": { "title": { "type": "string" }, "body": { "type": "string" } },
+        "required": ["title"],
+        "additionalProperties": false
       },
       "annotations": {
         "title": "Create Ticket",
-        "readOnly": true,
+        "readOnly": false,
         "destructive": false,
         "idempotent": true,
         "risk": "low",
-        "approval": {
-          "mode": "never",
-          "reason": "Generated read-only scaffold tool."
-        },
-        "evidence": {
-          "required": true,
-          "kinds": [
-            "argument_keys",
-            "content_preview"
-          ],
-          "maxPreviewChars": 1200
-        },
-        "provenance": {
-          "kind": "local",
-          "source": "omega init"
-        }
-      },
-      "result": {
-        "scaffoldStatus": "stubbed"
+        "approval": { "mode": "never", "reason": "Writes a local draft file only." },
+        "evidence": { "required": true, "kinds": ["argument_keys", "content_preview"], "maxPreviewChars": 1200 },
+        "provenance": { "kind": "local", "source": "nightshift" }
       }
     }
   ],
   "skills": [
     {
       "name": "approval-aware-execution",
-      "version": "0.0.0-omega-init",
-      "description": "Generated scaffold skill for approval-aware-execution. Replace with a reviewed manifest before release.",
-      "instructions": "Treat \"approval-aware-execution\" as capability intent generated from the project brief, not as reviewed policy. When the task calls for approval aware execution, plan the step explicitly, use only the tools this agent declares, and cite the evidence each returns. Replace this generated manifest with a reviewed one before release.",
-      "metadata": {
-        "source": "omega init",
-        "preview": true
-      }
+      "version": "1.0.0",
+      "description": "Never take an external action without a queued approval request that a person can review.",
+      "instructions": "Facts come from code, not from you: only describe incidents the watcher reported, and cite the log line numbers it gave you. Label anything you infer as a hypothesis. Opening a pull request, sending a message, or changing anything outside the working copy needs an approval_request first. Never merge, never push to main, and never reveal credentials or home paths. If the evidence is missing or the test cannot reproduce the failure, say needs_human instead of guessing.",
+      "metadata": { "source": "nightshift" }
     }
   ]
 }

@@ -9,7 +9,12 @@
     "workflow": "omega workflow run omega.workflow.json --input \"hello\" --json",
     "framework": "omega framework check .omega/framework/*/omega.framework.json --json",
     "check:scaffold": "tsx scripts/check-scaffold.ts",
-    "prepack": "npm run check:scaffold"
+    "check:omega-scope": "tsx scripts/check-omega-scope.ts",
+    "test": "node --import tsx --test \"demo-app/test/**/*.test.ts\" \"test/**/*.test.ts\"",
+    "test:coverage": "mkdir -p coverage && node --import tsx --test --experimental-test-coverage --test-coverage-include=\"demo-app/src/**\" --test-coverage-include=\"src/**\" --test-coverage-include=\"tools.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"demo-app/test/**/*.test.ts\" \"test/**/*.test.ts\"",
+    "demo:server": "tsx demo-app/src/main.ts",
+    "demo:traffic": "tsx demo-app/src/traffic-cli.ts",
+    "prepack": "npm run check:scaffold && npm run check:omega-scope"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.5.0",

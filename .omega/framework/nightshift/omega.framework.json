@@ -325,7 +325,7 @@
             "workflowCommunicationPolicyStore": ".omega/workflow-communication-policies.json"
           }
         },
-        "source": "@omega/core/framework",
+        "source": "@future-agi/omega-core/framework",
         "workflowEvalSuites": 1,
         "workflows": 1
       }

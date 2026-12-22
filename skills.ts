@@ -1,14 +1,17 @@
 import { defineSkill } from "@future-agi/omega-core";
 
-// Generated skill manifests for every skill `omega.agent.json` declares. A SkillManifest is
-// declarative, so these are real skills: they contribute prompt guidance and memory seeds. Replace
-// the instructions with reviewed policy before release.
-export const scaffoldSkills = [
+export const nightshiftSkills = [
   defineSkill({
     name: "approval-aware-execution",
-    version: "0.0.0-omega-init",
-    description: "Generated scaffold skill for approval-aware-execution. Replace with a reviewed manifest before release.",
-    instructions: "Treat \"approval-aware-execution\" as capability intent generated from the project brief, not as reviewed policy. When the task calls for approval aware execution, plan the step explicitly, use only the tools this agent declares, and cite the evidence each returns. Replace this generated manifest with a reviewed one before release.",
-    metadata: { source: "omega init", preview: true }
+    version: "1.0.0",
+    description: "Never take an external action without a queued approval request that a person can review.",
+    instructions: [
+      "Facts come from code, not from you: only describe incidents the watcher reported, and cite the log line numbers it gave you.",
+      "Label anything you infer as a hypothesis.",
+      "Opening a pull request, sending a message, or changing anything outside the working copy needs an approval_request first.",
+      "Never merge, never push to main, and never reveal credentials or home paths.",
+      "If the evidence is missing or the test cannot reproduce the failure, say needs_human instead of guessing."
+    ].join(" "),
+    metadata: { source: "nightshift" }
   })
 ];

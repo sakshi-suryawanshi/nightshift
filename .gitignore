@@ -4,5 +4,7 @@
 !.omega/framework/
 node_modules/
 dist/
+coverage/
+.scannerwork/
 .env
 .DS_Store
