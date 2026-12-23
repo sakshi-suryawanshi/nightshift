@@ -1,6 +1,6 @@
 import { mkdirSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { createFixer } from "./agents/fixer.js";
 import { spawnExec } from "./agents/exec.js";
@@ -8,6 +8,7 @@ import { GhHost } from "./agents/gh-host.js";
 import { createTirionRunner } from "./agents/tirion-runner.js";
 import { createWorkers } from "./agents/workers.js";
 import { FileGitHost } from "./durable/git-host.js";
+import { resolveInside } from "./guards/inside.js";
 import { runSupervisor } from "./durable/supervisor.js";
 import { CallBudget, ClaudeCliProvider } from "./model/claude-cli-provider.js";
 
@@ -25,7 +26,7 @@ const { values } = parseArgs({
 });
 
 const repoRoot = realpathSync(process.cwd());
-const stateDir = resolve(repoRoot, String(values.state));
+const stateDir = resolveInside(repoRoot, String(values.state));
 mkdirSync(stateDir, { recursive: true });
 
 const provider = new ClaudeCliProvider({ model: String(values.model), budget: new CallBudget(Number(values["max-calls-per-hour"])) });
@@ -68,9 +69,9 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 
 const summary = await runSupervisor({
   stateDir,
-  logPath: resolve(repoRoot, String(values.log)),
+  logPath: resolveInside(repoRoot, String(values.log)),
   repoRoot,
-  runLogPath: resolve(repoRoot, String(values["run-log"])),
+  runLogPath: resolveInside(repoRoot, String(values["run-log"])),
   workers,
   host,
   once: values.once,
