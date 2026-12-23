@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Morning report</title>
+<style>body{font:16px system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f23}th{text-align:left;padding-right:1.5rem}section{border-left:4px solid #888;padding:0 1rem;margin:1rem 0}section.pr_opened_gate_passed{border-color:#2da44e}section.needs_human,section.pr_opened_gate_failed{border-color:#d29922}code{background:#f0f0f0;padding:0 .25rem}</style>
+</head><body>
+<h1>Morning report</h1>
+<p>Run window: 2026-12-23T03:07:25.052Z to 2026-12-23T09:37:24.518Z (6.5 hours).</p>
+<p>Overnight the watcher found 4 incidents in a 6.5-hour run window, opened 3 draft PRs that passed their gate, and had none that failed or went unfinished. The run resumed once after a stop. The first thing to look at is the UpstreamTimeoutError in callInventoryService, seen 6 times, which needs a person.</p>
+<h2>Summary</h2>
+<table><tr><th>Incidents found</th><td>4</td></tr>
+<tr><th>Errors seen in total</th><td>32</td></tr>
+<tr><th>Draft PR opened, SonarQube gate passed</th><td>3</td></tr>
+<tr><th>Draft PR opened, SonarQube gate failed</th><td>0</td></tr>
+<tr><th>Needs a person</th><td>1</td></tr>
+<tr><th>Not finished</th><td>0</td></tr>
+<tr><th>Resumes after a stop</th><td>1</td></tr>
+<tr><th>Steps replayed from the journal</th><td>3</td></tr>
+<tr><th>Rate-limit waits</th><td>0</td></tr>
+<tr><th>Supervisor starts</th><td>3</td></tr></table>
+<p>Nothing was merged. Every pull request is a draft that waits for a person.</p>
+<h2>Incidents</h2>
+<section class="needs_human"><h3>UpstreamTimeoutError in callInventoryService</h3><p><strong>Needs a person</strong> &middot; seen 6 time(s)</p><p>Location: <code>demo-app/src/handlers.ts:90</code></p><p>Reason: locate: infrastructure failure, not a code bug</p><p>An UpstreamTimeoutError was raised in callInventoryService with the message 'connect ETIMEDOUT inventory-service:443'.</p><p>The error was seen 2 times on the GET /inventory route, first at 2026-12-23T03:27:57.879Z and last at 2026-12-23T03:27:59.666Z.</p><p>The stack trace places the error at demo-app/src/handlers.ts:90:9 in callInventoryService, called from getInventory.</p><p><em>Hypothesis: inventory-service on port 443 was unreachable or not accepting connections during the 03:27 window, so connection attempts from callInventoryService timed out.</em></p></section>
+<section class="pr_opened_gate_passed"><h3>TypeError in applyCoupon</h3><p><strong>Draft PR opened, SonarQube gate passed</strong> &middot; seen 11 time(s)</p><p>Location: <code>demo-app/src/handlers.ts:40</code></p><p>Pull request: #7</p><p>A TypeError was thrown in applyCoupon at demo-app/src/handlers.ts line 40, column 35.</p><p>The error message was: Cannot read properties of undefined (reading 'trim').</p><p>The same error was seen 4 times, first at 2026-12-23T03:47:41.448Z and last at 2026-12-23T03:47:52.637Z.</p><p><em>Hypothesis: applyCoupon calls .trim() on a value that is undefined, probably a coupon field that is missing from some POST /orders requests, and the code has no guard for that case.</em></p></section>
+<section class="pr_opened_gate_passed"><h3>RangeError in buildPage</h3><p><strong>Draft PR opened, SonarQube gate passed</strong> &middot; seen 8 time(s)</p><p>Location: <code>demo-app/src/handlers.ts:75</code></p><p>Pull request: #8</p><p>A RangeError with the message &quot;Invalid array length&quot; was thrown in buildPage at demo-app/src/handlers.ts:75 while handling GET /orders.</p><p>The error was seen 3 times, with first seen at 2026-12-23T03:47:44.024Z and last seen at 2026-12-23T03:47:51.166Z.</p><p><em>Hypothesis: buildPage passes an invalid value, such as a negative, non-integer, or very large number, to an array constructor or array length setter on the orders listing path, and that value may come from the request or the order data.</em></p></section>
+<section class="pr_opened_gate_passed"><h3>TypeError in getUserProfile</h3><p><strong>Draft PR opened, SonarQube gate passed</strong> &middot; seen 7 time(s)</p><p>Location: <code>demo-app/src/handlers.ts:34</code></p><p>Pull request: #9</p><p>A TypeError with the message &quot;Cannot read properties of undefined (reading 'city')&quot; was raised in the getUserProfile function.</p><p>The error is located at demo-app/src/handlers.ts line 34, column 82, in getUserProfile.</p><p>The error was seen 2 times on the route GET /users/7, first at 2026-12-23T04:40:52.055Z and last at 2026-12-23T04:40:53.519Z.</p><p><em>Hypothesis: getUserProfile reads a 'city' property from a value that is undefined for user 7, such as a missing user record or a missing nested address object. This has not been verified against the code or data.</em></p></section>
+</body></html>

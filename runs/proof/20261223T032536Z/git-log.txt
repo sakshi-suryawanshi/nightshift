@@ -1,0 +1,12 @@
+23aa0d4 Add status dashboard, pull-the-plug demo, proof capture script and video guide
+a96f1c7 GhHost: lease the push against the remote's current branch value (stale tracking ref)
+78c4605 GhHost reuses only open PRs; log model stats at the end of a run
+6e1cd32 Report: sort timestamps with a compare function (Sonar S2871)
+6b486aa Add morning report, enforced external-action guardrail, real evals, architecture diagrams and docs checks
+3c36559 Confine CLI state, log and run-log paths to the repository
+867fbd6 Triager: accept citations from the exact data block the model was shown
+ad8b666 Add agents: triager with citation check, fixer guard, verifier, gh host; move bug-pinning tests to seeded/
+ff1836f Add durable core: supervisor, lock, journal resume, claude provider with backoff
+ae1c768 Fix Sonar findings (sha256, sort compare) and bump scan action to v6
+0ee2a4c Add demo app, watcher, real tools, Sonar CI and docs skeleton
+7366f35 Initial Omega scaffold for Night Shift

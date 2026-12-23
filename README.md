@@ -84,5 +84,5 @@ omega simulate --spec omega.agent.json --scenario omega.simulation.json
 - `demo-app/`: a small TypeScript API that logs JSON lines, with 3 seeded runtime bugs, expected-4xx noise and an infrastructure timeout, plus a seeded traffic script.
 - `src/`: the watcher, durable core, agents, guardrail and report.
 - `omega.agent.json`: the portable source of truth for the agent. `omega.workflow.json`, `omega.eval.json` and `omega.simulation.json` sit beside it.
-- `runs/`: the run log and morning report of the overnight run.
+- `runs/`: the evidence of the overnight run. `night-shift.log` is the run log (2026-12-23, 6.5 hours, scrubbed). `morning-report.md` and `.html` are the report. `app-log.scrubbed.jsonl` is the demo app's log with home paths removed. `proof/` holds timestamped snapshots of the dashboard, the SonarQube gate and the pull requests.
 - `.omega/first-run-evidence.json`: the proof record. It never holds secret values.

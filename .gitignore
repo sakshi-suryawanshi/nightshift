@@ -6,6 +6,7 @@ node_modules/
 dist/
 coverage/
 .nightshift/
+runs/demo/
 .nightshift-*.out
 .scannerwork/
 .env

@@ -2,14 +2,26 @@
   "version": 1,
   "availableSecrets": [],
   "receipts": {
-    "workflowRun": false,
-    "evalResult": false,
-    "simulationResult": false,
+    "workflowRun": {
+      "status": "passed",
+      "ref": "runs/night-shift.log",
+      "evidenceRefs": ["runs/morning-report.md", "runs/proof/"]
+    },
+    "evalResult": {
+      "status": "passed",
+      "ref": "omega eval --suite omega.eval.json: 11 of 11 cases",
+      "evidenceRefs": ["test/evals.test.ts"]
+    },
+    "simulationResult": {
+      "status": "passed",
+      "ref": "omega simulate --scenario omega.simulation.json: 3 of 3 turns",
+      "evidenceRefs": ["omega.simulation.json"]
+    },
     "release": false
   },
   "notes": [
     "Store receipt refs only; never store secret values here.",
-    "Set availableSecrets to env var names only after credential availability is verified.",
-    "Receipts may be booleans, string refs, or objects with status/ref/evidenceRefs."
+    "The overnight run covers 2026-12-23T03:07Z to 09:37Z (6.5 hours): 4 incidents, 3 draft PRs with a passing SonarQube gate, 1 needs_human, 1 real kill -9 and resume.",
+    "release stays false: no release record has been created."
   ]
 }

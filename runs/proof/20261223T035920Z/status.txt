@@ -1,0 +1,25 @@
+NIGHTSHIFT STATUS  2026-12-23T03:59:21.999Z
+supervisor:  running, pid 52520, up 6m
+run log:     2026-12-23T03:07:25.052Z to 2026-12-23T03:58:53.326Z (0.9 hours, 88 events)
+incidents:   3 found from 9 logged errors
+  draft PR, SonarQube gate passed: 2
+  draft PR, SonarQube gate failed: 0
+  needs a person:                  1
+  not finished:                    0
+resilience:  1 resume(s), 3 step(s) replayed from the journal, 0 rate-limit wait(s), 3 supervisor start(s)
+nothing is merged automatically: every PR is a draft for a person
+
+per incident:
+  [NEEDS A PERSON] UpstreamTimeoutError in callInventoryService x2
+  [PR + GATE PASSED] TypeError in applyCoupon x4, PR #7, resumed after a stop
+  [PR + GATE PASSED] RangeError in buildPage x3, PR #8
+
+latest events:
+  03:56:36 step_done 6163e7 fix ok
+  03:56:36 step_start 6163e7 open_pr
+  03:56:48 step_done 6163e7 open_pr ok
+  03:56:48 step_start 6163e7 sonar_gate
+  03:58:53 step_done 6163e7 sonar_gate ok
+  03:58:53 step_start 6163e7 report_entry
+  03:58:53 step_done 6163e7 report_entry ok
+  03:58:53 epoch_done 6163e7 succeeded pr_opened_gate_passed
