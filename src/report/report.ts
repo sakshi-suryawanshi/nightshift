@@ -115,7 +115,7 @@ export async function buildReportFacts(options: { stateDir: string; runLogPath: 
     return entry;
   });
 
-  const stamps = events.map((event) => text(event.ts)).filter((ts): ts is string => ts !== undefined && !Number.isNaN(Date.parse(ts))).sort();
+  const stamps = events.map((event) => text(event.ts)).filter((ts): ts is string => ts !== undefined && !Number.isNaN(Date.parse(ts))).sort((a, b) => a.localeCompare(b));
   const start = stamps[0];
   const end = stamps[stamps.length - 1];
   const count = (name: string): number => events.filter((event) => event.event === name).length;
