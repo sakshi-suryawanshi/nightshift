@@ -75,9 +75,11 @@ export function buildPage(size: number): string[] {
   return new Array<string>(size).fill("").map((_, index) => `order-${index + 1}`);
 }
 
+const MAX_PAGE_SIZE = 1000;
+
 export function listOrders(rawLimit: string): AppResponse {
   const limit = Number(rawLimit);
-  if (Number.isNaN(limit)) {
+  if (!Number.isInteger(limit) || limit < 0 || limit > MAX_PAGE_SIZE) {
     return { status: 400, body: { error: "invalid_limit" } };
   }
   const orders = buildPage(limit);
