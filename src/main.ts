@@ -1,4 +1,4 @@
-import { mkdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -35,10 +35,18 @@ const repoRoot = realpathSync(process.cwd());
 const stateDir = resolveInside(repoRoot, String(values.state));
 mkdirSync(stateDir, { recursive: true });
 
+// The nightly PR cap counts PRs created since the night began. The start time is saved, so a restart after a
+// stop keeps the same night, and PRs from earlier runs (for example rehearsals) never use up tonight's cap.
+const startFile = join(stateDir, "night-started-at.txt");
+if (!existsSync(startFile)) {
+  writeFileSync(startFile, new Date().toISOString());
+}
+const nightStart = readFileSync(startFile, "utf8").trim();
+
 const provider = new ClaudeCliProvider({ model: String(values.model), budget: new CallBudget(Number(values["max-calls-per-hour"])) });
 const host = values["dry-run"]
   ? new FileGitHost(join(stateDir, "dry-run-prs"))
-  : new GhHost(spawnExec, { repoRoot, since: new Date(Date.now() - 12 * 3_600_000).toISOString() });
+  : new GhHost(spawnExec, { repoRoot, since: nightStart });
 const fixer = createFixer({
   repoRoot,
   worktreeRoot: join(tmpdir(), "nightshift-worktrees"),
