@@ -21,6 +21,8 @@ Every step is saved to a durable journal. If the process is killed, restarting i
 - `demo-app/`: a small TypeScript API that logs JSON lines, with 3 seeded runtime bugs, expected-4xx noise and an infrastructure timeout.
 - `demo-app/src/traffic.ts`: a seeded traffic script that runs in real time or accelerated.
 - `src/watcher/`: the watcher. A log tailer with a saved offset that survives rotation and truncation, a secret and home-path scrubber, error fingerprinting, grouping, and the `watch_logs` Omega tool.
+- `src/durable/`: the durable core. A supervisor with a single-instance lock, one Omega durable-task epoch per incident (`detect`, `triage`, `locate`, `fix`, `open_pr`, `sonar_gate`, `report_entry`), a scrubbed run log, and idempotent draft-PR creation. `npm test` kills it with `kill -9` and checks that it resumes.
+- `src/model/claude-cli-provider.ts`: an Omega model provider that runs the local `claude` binary, with rate-limit backoff and an hourly call budget.
 - `tools.ts`, `skills.ts`: the Omega tools and skill the agent declares in `omega.agent.json`.
 - `src/guards/omega-scope.ts`: a check that fails if anything from the forbidden `@omega` package scope is used.
 

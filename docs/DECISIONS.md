@@ -22,6 +22,14 @@ A fingerprint is the error class, the normalized message and the function name. 
 
 If the process dies between the two, a restart sees a duplicate and drops it by fingerprint. The other order would lose an incident.
 
-## 6. Only the `@future-agi` Omega packages
+## 6. A step never throws for a business failure
+
+Omega marks a step that throws as failed, and that epoch cannot be run again. So each step catches its own failures and records `needs_human` with a reason. A rate limit is different: the step waits for the usage window to reset and tries again, so it never ends as a failure.
+
+## 7. A lockfile, not a retry, protects against two supervisors
+
+Omega refuses to re-run a step claimed by another driver for 10 minutes. The supervisor holds a pid lock, so when it starts it knows the previous driver is gone and can take over the interrupted step at once.
+
+## 8. Only the `@future-agi` Omega packages
 
 The hackathon forbids the `@omega` scope. `npm run check:omega-scope` fails the build if it appears in code, `package.json` or the lockfile.
