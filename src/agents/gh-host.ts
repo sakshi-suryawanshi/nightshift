@@ -70,7 +70,7 @@ export class GhHost implements GitHost {
   async findPr(fingerprint: string): Promise<PrInfo | undefined> {
     const branch = `agent/${fingerprint}`;
     assertAgentBranch(branch);
-    const listed = parseList(await this.must("gh", ["pr", "list", "--head", branch, "--state", "all", "--limit", "1", "--json", "number,url,headRefName,isDraft"]));
+    const listed = parseList(await this.must("gh", ["pr", "list", "--head", branch, "--state", "open", "--limit", "1", "--json", "number,url,headRefName,isDraft"]));
     const found = listed[0];
     return found ? { number: found.number, url: found.url, branch: found.headRefName, draft: found.isDraft } : undefined;
   }

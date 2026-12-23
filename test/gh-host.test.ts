@@ -58,6 +58,8 @@ test("an existing PR is reused and nothing is pushed or created", async () => {
   const pr = await host(exec).openDraftPr({ fingerprint: "aaaaaaaaaaaa", branch: "agent/aaaaaaaaaaaa", title: "t", body: "b" });
   assert.equal(pr.number, 12);
   assert.ok(calls.every((call) => call.command === "gh" && call.args[1] === "list"));
+  const lookup = calls[0].args;
+  assert.equal(lookup[lookup.indexOf("--state") + 1], "open", "a closed PR from an earlier night is never reused");
 });
 
 test("the host refuses any branch outside agent/<fingerprint>", async () => {

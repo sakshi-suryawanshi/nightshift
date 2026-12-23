@@ -12,6 +12,7 @@ import { REPORTER_INSTRUCTIONS } from "./report/reporter.js";
 import { writeMorningReport } from "./report/write.js";
 import { FileGitHost } from "./durable/git-host.js";
 import { resolveInside } from "./guards/inside.js";
+import { RunLog } from "./durable/run-log.js";
 import { runSupervisor } from "./durable/supervisor.js";
 import { CallBudget, ClaudeCliProvider } from "./model/claude-cli-provider.js";
 
@@ -101,4 +102,5 @@ const report = await writeMorningReport({
   ask: reporter
 });
 provider.killChildren();
+await new RunLog(resolveInside(repoRoot, String(values["run-log"])), { repoRoot }).append("model_stats", { ...provider.stats });
 process.stdout.write(`${report.files.join("\n")}\n`);
