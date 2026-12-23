@@ -1,0 +1,82 @@
+import { mkdirSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { createFixer } from "./agents/fixer.js";
+import { spawnExec } from "./agents/exec.js";
+import { GhHost } from "./agents/gh-host.js";
+import { createTirionRunner } from "./agents/tirion-runner.js";
+import { createWorkers } from "./agents/workers.js";
+import { FileGitHost } from "./durable/git-host.js";
+import { runSupervisor } from "./durable/supervisor.js";
+import { CallBudget, ClaudeCliProvider } from "./model/claude-cli-provider.js";
+
+const { values } = parseArgs({
+  options: {
+    log: { type: "string", default: "runs/demo/app.log" },
+    state: { type: "string", default: ".nightshift/state" },
+    "run-log": { type: "string", default: "runs/night-shift.log" },
+    "dry-run": { type: "boolean", default: false },
+    once: { type: "boolean", default: false },
+    poll: { type: "string", default: "30" },
+    "max-calls-per-hour": { type: "string", default: "60" },
+    model: { type: "string", default: "haiku" }
+  }
+});
+
+const repoRoot = realpathSync(process.cwd());
+const stateDir = resolve(repoRoot, String(values.state));
+mkdirSync(stateDir, { recursive: true });
+
+const provider = new ClaudeCliProvider({ model: String(values.model), budget: new CallBudget(Number(values["max-calls-per-hour"])) });
+const host = values["dry-run"]
+  ? new FileGitHost(join(stateDir, "dry-run-prs"))
+  : new GhHost(spawnExec, { repoRoot, since: new Date(Date.now() - 12 * 3_600_000).toISOString() });
+const fixer = createFixer({
+  repoRoot,
+  worktreeRoot: join(tmpdir(), "nightshift-worktrees"),
+  baseRef: "main",
+  exec: spawnExec,
+  tirion: createTirionRunner(spawnExec, { model: process.env.TIRION_MODEL }),
+  testCommand: ["npm", "test"],
+  newTestCommand: ["node", "--import", "tsx", "--test"]
+});
+const workers = createWorkers({
+  provider,
+  fixer,
+  host,
+  repoRoot,
+  sonar: {
+    projectKey: process.env.SONAR_PROJECT_KEY ?? "sakshi-suryawanshi_nightshift",
+    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+    fetchJson: async (url) => {
+      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+  }
+});
+
+let stop = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    stop = true;
+  });
+}
+
+const summary = await runSupervisor({
+  stateDir,
+  logPath: resolve(repoRoot, String(values.log)),
+  repoRoot,
+  runLogPath: resolve(repoRoot, String(values["run-log"])),
+  workers,
+  host,
+  once: values.once,
+  pollMs: Number(values.poll) * 1000,
+  shouldStop: () => stop,
+  cleanup: () => provider.killChildren(),
+  handleSignals: true
+});
+process.stdout.write(`${JSON.stringify(summary)}\n`);

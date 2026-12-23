@@ -42,7 +42,7 @@ function parseJson(raw: string): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-export function createApp(logger: Logger): http.Server {
+export function createApp(logger: Logger, router: typeof route = route): http.Server {
   let counter = 0;
   return http.createServer(async (req, res) => {
     const requestId = `req-${++counter}`;
@@ -53,7 +53,7 @@ export function createApp(logger: Logger): http.Server {
     let response: AppResponse;
     try {
       const parsed = parseJson(await readBody(req));
-      response = parsed.ok ? await route(method, url, parsed.value) : { status: 400, body: { error: "invalid_json" } };
+      response = parsed.ok ? await router(method, url, parsed.value) : { status: 400, body: { error: "invalid_json" } };
     } catch (err) {
       logger.log("error", "unhandled error", { requestId, route: routeName, ...errorFields(err) });
       response = { status: 500, body: { error: "internal_error" } };

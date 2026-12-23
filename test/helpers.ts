@@ -1,8 +1,9 @@
 import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { JsonObject } from "@future-agi/omega-core";
+import type { ContentPart, JsonObject, ModelProvider, ModelRequest, ModelResponse } from "@future-agi/omega-core";
 import type { PipelineWorkers, StepOutcome } from "../src/durable/pipeline.js";
+import type { Incident } from "../src/watcher/watcher.js";
 
 export interface ErrorOptions {
   message?: string;
@@ -52,6 +53,49 @@ export function makeFixture(): Fixture {
 }
 
 const ok = (data: JsonObject = {}): StepOutcome => ({ status: "ok", data });
+
+/** An incident like the watcher reports, for tests that do not need a real log. */
+export function makeIncident(overrides: Partial<Incident> = {}): Incident {
+  return {
+    fingerprint: "aaaaaaaaaaaa",
+    category: "code",
+    errorClass: "TypeError",
+    message: "Cannot read properties of undefined (reading 'id')",
+    function: "getId",
+    location: { file: "demo-app/src/f.mjs", line: 2, column: 10, function: "getId", verified: true },
+    count: 3,
+    firstSeen: "2026-12-23T01:00:00.000Z",
+    lastSeen: "2026-12-23T02:00:00.000Z",
+    evidence: [
+      { line: 4, ts: "2026-12-23T01:00:00.000Z" },
+      { line: 9, ts: "2026-12-23T02:00:00.000Z" }
+    ],
+    routes: ["GET /users/7"],
+    stack: "TypeError: Cannot read properties of undefined (reading 'id')\n    at getId (<repo>/demo-app/src/f.mjs:2:10)",
+    ...overrides
+  };
+}
+
+/** A model that returns queued replies and remembers what it was asked. */
+export class ReplyProvider implements ModelProvider {
+  readonly id = "reply";
+  readonly supports = ["text"] as const;
+  readonly billing = "free" as const;
+  readonly billingSource = "caller" as const;
+  readonly honorsMaxOutputTokens = false;
+  readonly hardBudget = { estimateInputTokens: (): number => 100 };
+  readonly prompts: string[] = [];
+  readonly systems: string[] = [];
+
+  constructor(private readonly replies: Array<string | ContentPart[]>) {}
+
+  async generate(request: ModelRequest): Promise<ModelResponse> {
+    const textOf = (content: unknown): string => (typeof content === "string" ? content : JSON.stringify(content));
+    this.systems.push(request.messages.filter((message) => message.role === "system").map((message) => textOf(message.content)).join("\n"));
+    this.prompts.push(request.messages.filter((message) => message.role === "user").map((message) => textOf(message.content)).join("\n"));
+    return { content: this.replies.shift() ?? "" };
+  }
+}
 
 export type RecordingWorkers = PipelineWorkers & { calls: string[] };
 

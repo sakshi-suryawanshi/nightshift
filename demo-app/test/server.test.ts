@@ -51,26 +51,21 @@ test("expected 4xx are logged as warn, never as error", async () => {
   assert.ok(logged().some((entry) => entry.level === "warn" && entry.route === "GET /users/9999"));
 });
 
-test("each seeded bug logs a real error with class, message and a stack frame in handlers.ts", async () => {
-  assert.equal(await call("/users/7"), 500);
-  assert.equal(await call("/orders", post(JSON.stringify({ items: [{ sku: "B2", price: 25, qty: 1 }], coupon: "SAVE10" }))), 500);
-  assert.equal(await call("/orders?limit=-1"), 500);
-  const expected = [
-    ["TypeError", "getUserProfile"],
-    ["TypeError", "applyCoupon"],
-    ["RangeError", "buildPage"]
-  ] as const;
-  for (const [errorClass, fn] of expected) {
-    const frame = new RegExp(`at ${fn} .*handlers\\.ts:\\d+:\\d+`);
-    const entry = errorLogs().find((candidate) => candidate.errorClass === errorClass && frame.test(String(candidate.stack)));
-    assert.ok(entry, `${errorClass} in ${fn} logged`);
+test("a failing handler is logged as an error with its class and stack, and answered with 500", async () => {
+  const broken = createApp(createLogger((line) => lines.push(line)), async () => {
+    throw new RangeError("synthetic failure");
+  });
+  await new Promise<void>((resolve) => broken.listen(0, "127.0.0.1", resolve));
+  try {
+    const port = (broken.address() as AddressInfo).port;
+    const response = await fetch(`http://127.0.0.1:${port}/anything`);
+    await response.text();
+    assert.equal(response.status, 500);
+    const entry = errorLogs().find((candidate) => candidate.errorClass === "RangeError");
+    assert.ok(entry);
+    assert.equal(entry.message, "synthetic failure");
+    assert.match(String(entry.stack), /RangeError: synthetic failure/);
+  } finally {
+    await new Promise<void>((resolve) => broken.close(() => resolve()));
   }
-  assert.ok(errorLogs().some((entry) => /reading 'trim'/.test(String(entry.message))));
-});
-
-test("inventory timeout logs an ETIMEDOUT error", async () => {
-  assert.equal(await call("/inventory"), 500);
-  const entry = errorLogs().find((candidate) => candidate.errorClass === "UpstreamTimeoutError");
-  assert.ok(entry);
-  assert.equal(entry.code, "ETIMEDOUT");
 });

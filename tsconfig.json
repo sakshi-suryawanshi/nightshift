@@ -17,6 +17,7 @@
     "scripts/**/*.ts",
     "demo-app/**/*.ts",
     "src/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "seeded/**/*.ts"
   ]
 }

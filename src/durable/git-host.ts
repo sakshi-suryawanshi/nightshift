@@ -20,6 +20,8 @@ export interface GitHost {
   findPr(fingerprint: string): Promise<PrInfo | undefined>;
   countPrs(): Promise<number>;
   openDraftPr(request: OpenPrRequest): Promise<PrInfo>;
+  /** Pushes new commits on an existing `agent/*` branch, so an open PR picks them up. */
+  pushBranch?(branch: string): Promise<void>;
 }
 
 function isPrInfo(value: unknown): value is PrInfo {
@@ -56,6 +58,10 @@ export class FileGitHost implements GitHost {
   async countPrs(): Promise<number> {
     const names = await readdir(this.dir).catch(() => [] as string[]);
     return names.filter((name) => name.endsWith(".json")).length;
+  }
+
+  async pushBranch(): Promise<void> {
+    // A dry run has no remote to push to.
   }
 
   async openDraftPr(request: OpenPrRequest): Promise<PrInfo> {
