@@ -37,6 +37,9 @@ export function getUserProfile(rawId: string): AppResponse {
 // Seeded bug 2: a coupon without a ":value" part crashes the order total.
 export function applyCoupon(total: number, coupon: string): number {
   const parts = coupon.split(":");
+  if (parts[1] === undefined) {
+    return total;
+  }
   const percent = Number(parts[1].trim());
   return Math.round(total * (100 - percent)) / 100;
 }
