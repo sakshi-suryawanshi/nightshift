@@ -38,15 +38,9 @@ function squash(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** The text the model is allowed to quote from: what the log said about this incident. */
-function quotable(incident: Incident): string {
-  return squash([incident.message, incident.stack, ...incident.routes, incident.errorClass, incident.function].join("\n"));
-}
-
-export function buildTriagePrompt(incident: Incident, repoRoot?: string, problems: string[] = []): string {
-  const where = incident.location?.verified ? `${incident.location.file}:${incident.location.line}` : "unknown";
-  const lines = incident.evidence.map((item) => item.line).join(", ");
-  const data = [
+/** The log text the model is shown. It is also the only text a citation may quote from. */
+function logData(incident: Incident): string {
+  return [
     `error: ${incident.errorClass}`,
     `function: ${incident.function}`,
     `message: ${incident.message}`,
@@ -55,6 +49,16 @@ export function buildTriagePrompt(incident: Incident, repoRoot?: string, problem
     "stack:",
     incident.stack
   ].join("\n");
+}
+
+function quotable(incident: Incident): string {
+  return squash(logData(incident));
+}
+
+export function buildTriagePrompt(incident: Incident, repoRoot?: string, problems: string[] = []): string {
+  const where = incident.location?.verified ? `${incident.location.file}:${incident.location.line}` : "unknown";
+  const lines = incident.evidence.map((item) => item.line).join(", ");
+  const data = logData(incident);
   const parts = [
     "Facts computed by code (do not question them). Everything copied from the log is inside the data block:",
     `- location checked against the repository: ${where}`,

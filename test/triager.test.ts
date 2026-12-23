@@ -40,6 +40,11 @@ test("a fabricated log line number is rejected, and the second try is told why",
   assert.match(provider.prompts[1], /previous note was rejected/);
 });
 
+test("a quote from the data block the model was shown, such as the timestamps, is accepted", async () => {
+  const note = { whatHappened: [{ text: "first seen at one o'clock", citations: [{ line: 4, quote: "first seen: 2026-12-23T01:00:00.000Z" }] }], likelyCause: "Hypothesis: y" };
+  assert.equal((await withReplies([JSON.stringify(note)]).triage(makeIncident())).status, "ok");
+});
+
 test("a quote that is not in the log is rejected", async () => {
   const bad = { whatHappened: [{ text: "x", citations: [{ line: 4, quote: "database connection lost" }] }], likelyCause: "Hypothesis: y" };
   const outcome = await withReplies([JSON.stringify(bad), JSON.stringify(bad)]).triage(makeIncident());
