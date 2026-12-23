@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>terminal</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #010409; }
+  .win { margin: 24px auto; width: 1180px; height: 610px; border-radius: 10px; background: #0d1117; border: 1px solid #30363d; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px #0009; }
+  .bar { background: #161b22; padding: 10px 14px; color: #8b949e; font: 13px -apple-system, system-ui, sans-serif; display: flex; align-items: center; }
+  .dots span { display: inline-block; width: 12px; height: 12px; border-radius: 6px; margin-right: 7px; }
+  pre { flex: 1; margin: 0; padding: 16px 18px; overflow: hidden; color: #c9d1d9; font: 15px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  .prompt { color: #7ee787; }
+  .b { font-weight: 700; } .d { opacity: .55; }
+  .c31 { color: #ff7b72; } .c32 { color: #7ee787; } .c33 { color: #e3b341; } .c36 { color: #79c0ff; }
+</style>
+<div class="win">
+  <div class="bar"><span class="dots"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></span><span id="title"></span></div>
+  <pre id="out"></pre>
+</div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const name = params.get('cmd') || '';
+  const label = params.get('label') || name;
+  document.getElementById('title').textContent = 'nightshift: ' + label;
+  const out = document.getElementById('out');
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let state = { b: false, d: false, c: '' };
+  function ansi(text) {
+    return text.split(/(\u001b\[[0-9;]*m)/).map((part) => {
+      const m = /^\u001b\[([0-9;]*)m$/.exec(part);
+      if (!m) return part === '' ? '' : '<span class="' + [state.b ? 'b' : '', state.d ? 'd' : '', state.c].filter(Boolean).join(' ') + '">' + esc(part) + '</span>';
+      for (const code of (m[1] || '0').split(';')) {
+        if (code === '0') state = { b: false, d: false, c: '' };
+        else if (code === '1') state.b = true;
+        else if (code === '2') state.d = true;
+        else if (/^3[1-6]$/.test(code)) state.c = 'c' + code;
+      }
+      return '';
+    }).join('');
+  }
+  out.innerHTML = '<span class="prompt">$ ' + esc(label) + '</span>\n';
+  (async () => {
+    const response = await fetch('/stream/' + encodeURIComponent(name));
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      out.insertAdjacentHTML('beforeend', ansi(decoder.decode(value, { stream: true })));
+      out.scrollTop = out.scrollHeight;
+    }
+    window.__done = true;
+  })();
+</script>

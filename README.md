@@ -18,6 +18,14 @@ Code finds the facts. Models only explain them, and code checks what they say.
 
 Each incident moves through `detect`, `triage`, `locate`, `fix`, `open_pr`, `sonar_gate` and `report_entry`. Every step is saved to a durable journal, so if the process is killed, restarting it resumes from the last saved step. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the five diagrams and [docs/DECISIONS.md](docs/DECISIONS.md) for why it is built this way.
 
+## Tools used
+
+- **Tirion** is the main tool this repository was built with, and headless Tirion (`tirion --prompt`) writes the fixes while the agents run.
+- **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory` are installed) runs the agents. Nothing from the `@omega` scope is used.
+- **Claude Haiku**, through the local `claude` command, is the model behind the Triager and the Reporter.
+- **SonarQube Cloud** checks every push and every agent pull request.
+- No other AI coding tool was used.
+
 ## Requirements
 
 - Node 24 or newer

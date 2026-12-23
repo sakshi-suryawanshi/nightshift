@@ -6,6 +6,7 @@ node_modules/
 dist/
 coverage/
 .nightshift/
+demo-video/out/
 runs/demo/
 .nightshift-*.out
 .scannerwork/

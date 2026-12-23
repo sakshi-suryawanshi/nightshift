@@ -1,0 +1,12 @@
+{
+  "name": "nightshift-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record.mjs",
+    "record:quick": "QUICK=1 node record.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
