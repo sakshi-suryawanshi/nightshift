@@ -70,14 +70,17 @@ export function createOrder(body: unknown): AppResponse {
   return { status: 201, body: { orderId: `order-${items.length}-${Math.round(total * 100)}`, total } };
 }
 
-// Seeded bug 3: only NaN is rejected, so a negative page size reaches the array constructor.
+// Largest length the Array constructor accepts.
+const MAX_PAGE_SIZE = 2 ** 32 - 1;
+
+// Seeded bug 3: only NaN was rejected, so a negative page size reached the array constructor.
 export function buildPage(size: number): string[] {
   return new Array<string>(size).fill("").map((_, index) => `order-${index + 1}`);
 }
 
 export function listOrders(rawLimit: string): AppResponse {
   const limit = Number(rawLimit);
-  if (Number.isNaN(limit)) {
+  if (!Number.isInteger(limit) || limit < 0 || limit > MAX_PAGE_SIZE) {
     return { status: 400, body: { error: "invalid_limit" } };
   }
   const orders = buildPage(limit);
