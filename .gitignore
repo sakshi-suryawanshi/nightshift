@@ -6,6 +6,7 @@ node_modules/
 dist/
 coverage/
 .nightshift/
+.nightshift-*.out
 .scannerwork/
 .env
 .DS_Store

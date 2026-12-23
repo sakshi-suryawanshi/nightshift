@@ -46,7 +46,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
-async function runEvents(path: string): Promise<Json[]> {
+export async function runEvents(path: string): Promise<Json[]> {
   const raw = await readFile(path, "utf8").catch(() => "");
   const events: Json[] = [];
   for (const line of raw.split("\n")) {

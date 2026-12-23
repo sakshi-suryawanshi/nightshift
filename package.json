@@ -15,6 +15,9 @@
     "test:seeded": "node --import tsx --test \"demo-app/seeded/**/*.test.ts\" \"seeded/**/*.test.ts\"",
     "nightshift": "tsx src/main.ts",
     "report": "tsx src/report-cli.ts",
+    "status": "tsx src/status-cli.ts",
+    "demo:plug": "tsx scripts/demo-pull-the-plug.ts",
+    "proof": "bash scripts/capture-proof.sh",
     "demo:server": "tsx demo-app/src/main.ts",
     "demo:traffic": "tsx demo-app/src/traffic-cli.ts",
     "prepack": "npm run check:scaffold && npm run check:omega-scope"
