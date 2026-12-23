@@ -82,7 +82,13 @@ export class GhHost implements GitHost {
 
   async pushBranch(branch: string): Promise<void> {
     assertAgentBranch(branch);
-    await this.must("git", ["push", "--force-with-lease", this.remote, `refs/heads/${branch}:refs/heads/${branch}`]);
+    // Lease against what the remote holds right now, never against a local tracking ref: after a PR is closed
+    // and its branch deleted, that ref is stale and a bare --force-with-lease is rejected. An empty value means
+    // "the branch must not exist yet". Only an agent/<fingerprint> branch can get here.
+    const ref = `refs/heads/${branch}`;
+    const listed = await this.must("git", ["ls-remote", "--heads", this.remote, ref]);
+    const current = /^([0-9a-f]{40})\s/.exec(listed.trim())?.[1] ?? "";
+    await this.must("git", ["push", `--force-with-lease=${ref}:${current}`, this.remote, `${ref}:${ref}`]);
   }
 
   async openDraftPr(request: OpenPrRequest): Promise<PrInfo> {

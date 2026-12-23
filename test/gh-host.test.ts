@@ -41,8 +41,8 @@ test("opening a PR pushes the agent branch and creates a draft, and never merges
   });
   const pr = await host(exec).openDraftPr({ fingerprint: "aaaaaaaaaaaa", branch: "agent/aaaaaaaaaaaa", title: "Fix TypeError in getId", body: "token=ghp_notarealtokenvalue000000000000000000" });
   assert.deepEqual(pr, { number: 12, url: "https://github.test/pull/12", branch: "agent/aaaaaaaaaaaa", draft: true });
-  const push = calls.find((call) => call.command === "git");
-  assert.deepEqual(push?.args, ["push", "--force-with-lease", "origin", "refs/heads/agent/aaaaaaaaaaaa:refs/heads/agent/aaaaaaaaaaaa"]);
+  const push = calls.find((call) => call.command === "git" && call.args[0] === "push");
+  assert.deepEqual(push?.args, ["push", "--force-with-lease=refs/heads/agent/aaaaaaaaaaaa:", "origin", "refs/heads/agent/aaaaaaaaaaaa:refs/heads/agent/aaaaaaaaaaaa"]);
   const create = calls.find((call) => call.args[1] === "create");
   assert.ok(create);
   assert.ok(create.args.includes("--draft"));
@@ -82,8 +82,19 @@ test("only agent PRs created tonight count toward the nightly cap", async () => 
 });
 
 test("a failing gh or git command surfaces a scrubbed error", async () => {
-  const { exec } = fakeExec(() => ({ code: 1, err: "HTTP 401 token=ghp_abcdefghijklmnopqrstuvwxyz0123456789" }));
+  const { exec } = fakeExec((call) => (call.args[0] === "push" ? { code: 1, err: "HTTP 401 token=ghp_abcdefghijklmnopqrstuvwxyz0123456789" } : {}));
   await assert.rejects(host(exec).pushBranch("agent/aaaaaaaaaaaa"), (err: unknown) => err instanceof Error && /git push failed/.test(err.message) && !err.message.includes("ghp_abcdef"));
+});
+
+test("the push leases against the branch the remote holds now, so a stale local tracking ref cannot reject it", async () => {
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const { exec, calls } = fakeExec((call) => (call.args[0] === "ls-remote" ? { out: `${sha}\trefs/heads/agent/aaaaaaaaaaaa\n` } : {}));
+  await host(exec).pushBranch("agent/aaaaaaaaaaaa");
+  assert.deepEqual(calls[0].args, ["ls-remote", "--heads", "origin", "refs/heads/agent/aaaaaaaaaaaa"]);
+  assert.equal(calls[1].args[1], `--force-with-lease=refs/heads/agent/aaaaaaaaaaaa:${sha}`);
+  const failing = fakeExec((call) => (call.args[0] === "ls-remote" ? { code: 128, err: "network down" } : {}));
+  await assert.rejects(host(failing.exec).pushBranch("agent/aaaaaaaaaaaa"), /git ls-remote failed/);
+  assert.ok(failing.calls.every((call) => call.args[0] !== "push"), "nothing is pushed when the remote cannot be read");
 });
 
 test("a PR that is created but cannot be found is an error", async () => {
