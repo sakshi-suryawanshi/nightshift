@@ -31,7 +31,7 @@ export function getUserProfile(rawId: string): AppResponse {
   if (!user) {
     return { status: 404, body: { error: "user_not_found" } };
   }
-  return { status: 200, body: { id: user.id, name: user.name, city: user.address.city.toUpperCase() } };
+  return { status: 200, body: { id: user.id, name: user.name, city: user.address?.city.toUpperCase() ?? null } };
 }
 
 // Seeded bug 2: a coupon without a ":value" part crashes the order total.
