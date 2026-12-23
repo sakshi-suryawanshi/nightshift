@@ -1,71 +1,88 @@
 # Nightshift: overnight incident watcher
 
-Omega agents watch a demo app's logs overnight, with nobody at the keyboard. They write a short note on each real error. Tirion drafts a fix and a test, SonarQube Cloud checks it, and a draft pull request waits for a person to approve it in the morning. A morning report summarizes the night. Nothing is ever merged automatically.
+Omega agents watch an application's logs overnight, with nobody at the keyboard. They write a short note on each real error. Tirion drafts a fix and a test, SonarQube Cloud checks it, and a draft pull request waits for a person to approve it in the morning. A morning report summarizes the night. **Nothing is ever merged automatically.**
 
-> **Status:** under construction for the WeMakeDevs Night Shift hackathon. Sections marked *(planned)* are not built yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/DECISIONS.md](docs/DECISIONS.md) for why.
+Built for the WeMakeDevs Night Shift hackathon with Tirion, running on Omega (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`) and gated by SonarQube Cloud.
 
-## How it works
+## What the agents do
 
 Code finds the facts. Models only explain them, and code checks what they say.
 
-1. **Watcher** (`src/watcher/`): reads the JSON logs, groups duplicate errors into incidents and finds the file and line from the stack trace. No model is involved.
-2. **Triager** *(planned)*: an Omega agent writes the incident note from those facts, citing log lines.
-3. **Fixer** *(planned)*: Tirion works in an isolated git worktree. It writes a test that fails the way the incident did, then the fix, and a draft PR is opened.
-4. **Verifier** *(planned)*: reads the SonarQube Cloud quality gate for that PR.
-5. **Reporter** *(planned)*: writes the morning report from the saved journal.
+| Agent | Job |
+|---|---|
+| **Watcher** (`src/watcher/`) | Reads the JSON logs, groups duplicate errors into incidents, finds the file and line from the stack trace and checks it exists. No model is involved, so nothing is predicted or invented. |
+| **Triager** (`src/agents/triager.ts`) | An Omega agent on Haiku writes the incident note. Every claim must cite a real log line, and code rejects a note whose citation is missing or misquoted. |
+| **Fixer** (`src/agents/fixer.ts`) | Headless Tirion works in a throwaway git worktree with no tokens in its environment. It writes a test that fails with the incident's own error, then the fix. Code checks the diff and runs the whole suite before anything is committed. |
+| **Verifier** (`src/agents/verifier.ts`) | Opens the draft pull request and reads its SonarQube Cloud quality gate. A failed gate goes back to Tirion once. |
+| **Reporter** (`src/report/`) | Builds the morning report from the saved journal. Every number is checked against it. |
 
-Every step is saved to a durable journal. If the process is killed, restarting it resumes from the last saved step.
+Each incident moves through `detect`, `triage`, `locate`, `fix`, `open_pr`, `sonar_gate` and `report_entry`. Every step is saved to a durable journal, so if the process is killed, restarting it resumes from the last saved step. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the five diagrams and [docs/DECISIONS.md](docs/DECISIONS.md) for why it is built this way.
 
-## What exists today
+## Requirements
 
-- `demo-app/`: a small TypeScript API that logs JSON lines, with 3 seeded runtime bugs, expected-4xx noise and an infrastructure timeout.
-- `demo-app/src/traffic.ts`: a seeded traffic script that runs in real time or accelerated.
-- `src/watcher/`: the watcher. A log tailer with a saved offset that survives rotation and truncation, a secret and home-path scrubber, error fingerprinting, grouping, and the `watch_logs` Omega tool.
-- `src/durable/`: the durable core. A supervisor with a single-instance lock, one Omega durable-task epoch per incident (`detect`, `triage`, `locate`, `fix`, `open_pr`, `sonar_gate`, `report_entry`), a scrubbed run log, and idempotent draft-PR creation. `npm test` kills it with `kill -9` and checks that it resumes.
-- `src/model/claude-cli-provider.ts`: an Omega model provider that runs the local `claude` binary, with rate-limit backoff and an hourly call budget.
-- `tools.ts`, `skills.ts`: the Omega tools and skill the agent declares in `omega.agent.json`.
-- `src/guards/omega-scope.ts`: a check that fails if anything from the forbidden `@omega` package scope is used.
+- Node 24 or newer
+- The `claude` command signed in. The agents call Claude through it and a small Omega model provider (`src/model/claude-cli-provider.ts`), so no API key is needed.
+- `tirion` installed, for the Fixer
+- `gh` signed in, to open draft pull requests
 
 ## Run it
 
-Requires Node 24 or newer.
+Check the repository:
 
 ```bash
 npm ci
-npm test                 # unit tests
-npm run test:coverage    # tests plus coverage/lcov.info for SonarQube Cloud
 npm run typecheck
-npm run check:scaffold   # no generated stubs left
+npm test                  # includes a real kill -9 and resume
 npm run check:omega-scope
 ```
 
-Try the demo app and its traffic:
+Run a night. Use three terminals:
 
 ```bash
+# 1. the demo app, logging JSON lines
 LOG_FILE=runs/demo/app.log npm run demo:server
-npm run demo:traffic -- --hours 0.1 --speed 60   # in another terminal
+
+# 2. traffic with scattered real failures: 6 hours in real time
+npm run demo:traffic -- --hours 6
+
+# 3. the agents. caffeinate keeps the laptop awake.
+caffeinate -dimsu npm run nightshift -- --hours 6.5
 ```
 
-## Models
+Use `--dry-run` to record pull requests as files instead of opening them. `Ctrl-C` once stops after the current pass and writes the report. A second `Ctrl-C` exits at once, and the next start resumes.
 
-Agents call Claude through the local `claude` binary and a small Omega `ModelProvider` *(planned)*, so no API key is needed. Only `@future-agi/omega-core`, `@future-agi/omega-sdk` and `@future-agi/omega-memory` are used.
+In the morning, open `runs/morning-report.html` (or `.md`) and review the draft pull requests. `npm run report` rebuilds the report from the saved state.
+
+## Pull the plug
+
+Stop the process any way you like, then start it again with the same command. It takes over the dead process's lock, replays the finished steps without a model call, and finishes the interrupted one. The run log in `runs/night-shift.log` shows `resume` and `step_replayed` events. [docs/RUNBOOK.md](docs/RUNBOOK.md) has the details.
 
 ## Safety rules
 
-- Agents never merge and never push to `main`.
-- At most 6 pull requests per night.
-- Secrets and home paths are scrubbed before any model sees a log line.
-- External actions wait for a person.
+- Agents never merge and never push to `main`. They push only `agent/<fingerprint>` branches.
+- At most 6 pull requests per night, and a fingerprint that already has one never gets another.
+- Secrets and home paths are scrubbed before any model sees a log line, and log text is wrapped as untrusted data.
+- The fix must stay inside `demo-app/src/` and add new tests. It may not edit or delete an existing test, and the diff has a size cap.
+- The `approval-for-external-actions` guardrail blocks merges, pushes to `main`, and any external action without a granted approval.
 
-## Omega project files
+## Quality
 
-- `omega.agent.json`: the portable source of truth for the agent.
-- `omega.workflow.json`, `omega.eval.json`, `omega.simulation.json`: workflow, evals and rehearsal.
-- `omega.capabilities.json`: declares the tools and skills the spec references.
-- `.omega/first-run.json`, `.omega/first-run-evidence.json`: the first-run proof record. It never holds secret values.
+- The SonarQube Cloud gate runs on every push and pull request (`.github/workflows/ci.yml`). Project: `sakshi-suryawanshi_nightshift`.
+- `omega.eval.json` holds adversarial cases for the validators and the guardrail. `test/evals.test.ts` runs the real check behind each case.
+- `npm run test:seeded` proves the demo app still contains its seeded bugs. It is not part of `npm test`, because a correct fix removes them.
 
 ```bash
 omega validate --spec omega.agent.json --json
 omega workflow validate omega.workflow.json --json
 omega framework check .omega/framework/nightshift/omega.framework.json --json
+omega eval --spec omega.agent.json --suite omega.eval.json
+omega simulate --spec omega.agent.json --scenario omega.simulation.json
 ```
+
+## Repository map
+
+- `demo-app/`: a small TypeScript API that logs JSON lines, with 3 seeded runtime bugs, expected-4xx noise and an infrastructure timeout, plus a seeded traffic script.
+- `src/`: the watcher, durable core, agents, guardrail and report.
+- `omega.agent.json`: the portable source of truth for the agent. `omega.workflow.json`, `omega.eval.json` and `omega.simulation.json` sit beside it.
+- `runs/`: the run log and morning report of the overnight run.
+- `.omega/first-run-evidence.json`: the proof record. It never holds secret values.

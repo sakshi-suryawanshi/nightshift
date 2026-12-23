@@ -1,6 +1,6 @@
 # Runbook
 
-*Written in Steps 2 and 4. Starting the full agent team is added when the agents exist (Step 5).*
+How to start, stop and recover the overnight run.
 
 ## Check the repo is healthy
 
@@ -23,6 +23,24 @@ npm run demo:traffic -- --hours 0.1 --speed 60   # accelerated
 ## SonarQube Cloud
 
 Project `sakshi-suryawanshi_nightshift` in organization `sakshi-suryawanshi`. CI runs the scan with the `SONAR_TOKEN` repository secret. Automatic Analysis must be off, because CI does the scan.
+
+## Start the night
+
+Use three terminals from the repository root.
+
+```bash
+LOG_FILE=runs/demo/app.log npm run demo:server
+npm run demo:traffic -- --hours 6
+caffeinate -dimsu npm run nightshift -- --hours 6.5
+```
+
+Before you leave: plug the laptop in, keep the lid open, and check that `claude`, `tirion` and `gh` are signed in. `--hours 6.5` makes the agents stop after 6.5 hours and write the morning report. Without it they run until you press `Ctrl-C`.
+
+After a reboot, run the same three commands. The agents resume from the saved state.
+
+## Morning
+
+The agents write `runs/morning-report.md` and `runs/morning-report.html` when they stop. `npm run report` rebuilds them from the saved state. Review each draft pull request, and merge or close it yourself. The agents never merge.
 
 ## State files
 

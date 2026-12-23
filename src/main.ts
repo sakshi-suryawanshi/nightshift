@@ -6,7 +6,10 @@ import { createFixer } from "./agents/fixer.js";
 import { spawnExec } from "./agents/exec.js";
 import { GhHost } from "./agents/gh-host.js";
 import { createTirionRunner } from "./agents/tirion-runner.js";
+import { createAgentRunner } from "./agents/omega-agent.js";
 import { createWorkers } from "./agents/workers.js";
+import { REPORTER_INSTRUCTIONS } from "./report/reporter.js";
+import { writeMorningReport } from "./report/write.js";
 import { FileGitHost } from "./durable/git-host.js";
 import { resolveInside } from "./guards/inside.js";
 import { runSupervisor } from "./durable/supervisor.js";
@@ -19,6 +22,8 @@ const { values } = parseArgs({
     "run-log": { type: "string", default: "runs/night-shift.log" },
     "dry-run": { type: "boolean", default: false },
     once: { type: "boolean", default: false },
+    hours: { type: "string" },
+    out: { type: "string", default: "runs" },
     poll: { type: "string", default: "30" },
     "max-calls-per-hour": { type: "string", default: "60" },
     model: { type: "string", default: "haiku" }
@@ -60,9 +65,16 @@ const workers = createWorkers({
   }
 });
 
+const deadline = values.hours ? Date.now() + Number(values.hours) * 3_600_000 : Infinity;
 let stop = false;
+// The first signal stops after the current pass, so the morning report is written. A second one forces an exit;
+// the stale lock it leaves is taken over on the next start.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
+  process.on(signal, () => {
+    if (stop) {
+      provider.killChildren();
+      process.exit(130);
+    }
     stop = true;
   });
 }
@@ -76,8 +88,17 @@ const summary = await runSupervisor({
   host,
   once: values.once,
   pollMs: Number(values.poll) * 1000,
-  shouldStop: () => stop,
-  cleanup: () => provider.killChildren(),
-  handleSignals: true
+  shouldStop: () => stop || Date.now() >= deadline,
+  cleanup: () => provider.killChildren()
 });
 process.stdout.write(`${JSON.stringify(summary)}\n`);
+
+const reporter = createAgentRunner(provider, { id: "reporter", name: "Reporter", instructions: REPORTER_INSTRUCTIONS }, repoRoot);
+const report = await writeMorningReport({
+  stateDir,
+  runLogPath: resolveInside(repoRoot, String(values["run-log"])),
+  outDir: resolveInside(repoRoot, String(values.out)),
+  ask: reporter
+});
+provider.killChildren();
+process.stdout.write(`${report.files.join("\n")}\n`);

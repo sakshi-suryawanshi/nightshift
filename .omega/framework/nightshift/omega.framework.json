@@ -2,7 +2,7 @@
   "files": [
     {
       "artifactId": "agent_spec_nightshift-json",
-      "fingerprint": "fnv1a64:dc3a3ad129965426",
+      "fingerprint": "fnv1a64:73d8e2931c559312",
       "id": "nightshift",
       "kind": "agent_spec",
       "metadata": {
@@ -19,7 +19,7 @@
     },
     {
       "artifactId": "workflow_nightshift-workflow-json",
-      "fingerprint": "fnv1a64:848004951a66af07",
+      "fingerprint": "fnv1a64:e5ef8de00e581df3",
       "id": "nightshift-workflow",
       "kind": "workflow",
       "metadata": {
@@ -340,7 +340,7 @@
   "name": "Nightshift Framework Bundle",
   "releaseArtifacts": [
     {
-      "fingerprint": "fnv1a64:dc3a3ad129965426",
+      "fingerprint": "fnv1a64:73d8e2931c559312",
       "id": "agent_spec_nightshift-json",
       "kind": "agent_spec",
       "metadata": {
@@ -355,7 +355,7 @@
       "uri": "omega://framework/nightshift-framework/agents/nightshift.json"
     },
     {
-      "fingerprint": "fnv1a64:848004951a66af07",
+      "fingerprint": "fnv1a64:e5ef8de00e581df3",
       "id": "workflow_nightshift-workflow-json",
       "kind": "workflow",
       "metadata": {

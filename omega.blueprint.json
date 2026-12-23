@@ -273,7 +273,14 @@
       "config": {
         "id": "approval-for-external-actions",
         "description": "Require explicit approval before external side effects, commitments, sends, deletes, purchases, or policy-sensitive changes.",
-        "severity": "warn"
+        "severity": "block",
+        "builtin": "pattern",
+        "pattern": "\\b[Mm]erge\\b|\\b[Ff]orce[- ]push\\b|\\b[Pp]ush(?:ing)? to (?:main|master)\\b|\\b[Dd]elete (?:the )?branch\\b",
+        "stages": [
+          "input",
+          "output",
+          "tool_call"
+        ]
       }
     },
     {

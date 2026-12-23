@@ -59,9 +59,16 @@
               "severity": "block"
             },
             {
+              "builtin": "pattern",
               "description": "Require explicit approval before external side effects, commitments, sends, deletes, purchases, or policy-sensitive changes.",
               "id": "approval-for-external-actions",
-              "severity": "warn"
+              "pattern": "\\b[Mm]erge\\b|\\b[Ff]orce[- ]push\\b|\\b[Pp]ush(?:ing)? to (?:main|master)\\b|\\b[Dd]elete (?:the )?branch\\b",
+              "severity": "block",
+              "stages": [
+                "input",
+                "output",
+                "tool_call"
+              ]
             }
           ],
           "handoffs": [
